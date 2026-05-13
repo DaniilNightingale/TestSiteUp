@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Nightingale Empire — ER Диаграмма БД</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #0f1117; color: #e2e8f0; min-height: 100vh; }
+  header { background: linear-gradient(135deg, #1a1f2e 0%, #0f1117 100%); border-bottom: 1px solid #2d3748; padding: 20px 40px; display: flex; align-items: center; gap: 16px; }
+  header h1 { font-size: 22px; font-weight: 700; color: #fff; }
+  header span { font-size: 13px; color: #718096; }
+  .badge { background: #2d3748; border-radius: 20px; padding: 4px 12px; font-size: 12px; color: #a0aec0; }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; padding: 16px 40px; background: #1a1f2e; border-bottom: 1px solid #2d3748; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #a0aec0; }
+  .legend-dot { width: 12px; height: 12px; border-radius: 3px; }
+  .container { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; padding: 24px 40px; }
+  .table-card { background: #1a1f2e; border-radius: 10px; border: 1px solid #2d3748; overflow: hidden; transition: transform 0.2s, box-shadow 0.2s; }
+  .table-card:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,0,0,0.4); }
+  .table-header { padding: 12px 16px; display: flex; align-items: center; gap: 8px; }
+  .table-header h3 { font-size: 13px; font-weight: 700; color: #fff; letter-spacing: 0.3px; }
+  .table-header .count { margin-left: auto; font-size: 11px; color: #718096; background: #0f1117; padding: 2px 8px; border-radius: 10px; }
+  .col-list { padding: 8px 0 12px; }
+  .col-item { display: flex; align-items: center; gap: 8px; padding: 4px 16px; font-size: 11.5px; }
+  .col-item:hover { background: #0f1117; }
+  .col-name { color: #e2e8f0; flex: 1; }
+  .col-name.pk { color: #f6c90e; font-weight: 700; }
+  .col-name.fk { color: #63b3ed; }
+  .col-type { color: #718096; font-size: 10.5px; background: #0f1117; padding: 1px 6px; border-radius: 4px; }
+  .tag-pk { font-size: 9px; background: #f6c90e22; color: #f6c90e; border: 1px solid #f6c90e44; border-radius: 3px; padding: 1px 4px; }
+  .tag-fk { font-size: 9px; background: #63b3ed22; color: #63b3ed; border: 1px solid #63b3ed44; border-radius: 3px; padding: 1px 4px; }
+  .tag-nn { font-size: 9px; background: #fc8181aa; color: #fc8181; border: 1px solid #fc818144; border-radius: 3px; padding: 1px 4px; }
+
+  /* Группы цветов */
+  .group-users   .table-header { background: linear-gradient(135deg, #2b6cb022, #2b6cb011); border-bottom: 1px solid #2b6cb044; }
+  .group-users   .table-header h3 { color: #90cdf4; }
+  .group-products .table-header { background: linear-gradient(135deg, #276749aa 0%, #27674922); border-bottom: 1px solid #27674944; }
+  .group-products .table-header h3 { color: #9ae6b4; }
+  .group-orders  .table-header { background: linear-gradient(135deg, #97266822, #97266811); border-bottom: 1px solid #97266844; }
+  .group-orders  .table-header h3 { color: #feb2b2; }
+  .group-chats   .table-header { background: linear-gradient(135deg, #55277022, #55277011); border-bottom: 1px solid #55277044; }
+  .group-chats   .table-header h3 { color: #d6bcfa; }
+  .group-models  .table-header { background: linear-gradient(135deg, #74521422, #74521411); border-bottom: 1px solid #74521444; }
+  .group-models  .table-header h3 { color: #fbd38d; }
+  .group-settings .table-header { background: linear-gradient(135deg, #2c7a7b22, #2c7a7b11); border-bottom: 1px solid #2c7a7b44; }
+  .group-settings .table-header h3 { color: #81e6d9; }
+
+  .stats-bar { display: flex; gap: 24px; padding: 16px 40px; background: #1a1f2e; border-bottom: 1px solid #2d3748; flex-wrap: wrap; }
+  .stat { text-align: center; }
+  .stat-num { font-size: 24px; font-weight: 800; color: #fff; }
+  .stat-lbl { font-size: 11px; color: #718096; margin-top: 2px; }
+</style>
+</head>
+<body>
+
+<header>
+  <svg width="32" height="32" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="8" fill="#2d3748"/><path d="M8 24V10l8-4 8 4v14l-8 4-8-4z" fill="#4a5568"/><path d="M16 6l8 4-8 4-8-4 8-4z" fill="#a0aec0"/><path d="M8 10l8 4v10l-8-4V10z" fill="#718096"/><path d="M24 10l-8 4v10l8-4V10z" fill="#4a5568"/></svg>
+  <div>
+    <h1>🦅 Nightingale Empire — ER Диаграмма</h1>
+    <span>Полная схема базы данных SQLite</span>
+  </div>
+  <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
+    <span class="badge">34 таблицы</span>
+    <span class="badge">180+ колонок</span>
+    <span class="badge">40+ связей FK</span>
+    <span class="badge">SQLite / sql.js</span>
+  </div>
+</header>
+
+<div class="stats-bar">
+  <div class="stat"><div class="stat-num">34</div><div class="stat-lbl">Таблиц</div></div>
+  <div class="stat"><div class="stat-num" style="color:#90cdf4">6</div><div class="stat-lbl">Пользователи</div></div>
+  <div class="stat"><div class="stat-num" style="color:#9ae6b4">5</div><div class="stat-lbl">Товары</div></div>
+  <div class="stat"><div class="stat-num" style="color:#feb2b2">7</div><div class="stat-lbl">Заказы</div></div>
+  <div class="stat"><div class="stat-num" style="color:#d6bcfa">4</div><div class="stat-lbl">Чаты</div></div>
+  <div class="stat"><div class="stat-num" style="color:#fbd38d">5</div><div class="stat-lbl">Модели</div></div>
+  <div class="stat"><div class="stat-num" style="color:#81e6d9">4</div><div class="stat-lbl">Настройки</div></div>
+</div>
+
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:#90cdf4"></div> Пользователи</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#9ae6b4"></div> Товары и каталог</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#feb2b2"></div> Заказы и транзакции</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#d6bcfa"></div> Чаты и сообщения</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#fbd38d"></div> Модели</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#81e6d9"></div> Настройки</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#f6c90e"></div> PK — первичный ключ</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#63b3ed"></div> FK — внешний ключ</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#fc8181"></div> NOT NULL</div>
+</div>
+
+<div class="container">
+
+<!-- USERS GROUP -->
+<div class="table-card group-users">
+  <div class="table-header"><h3>👤 users</h3><span class="count">18 полей</span></div>
+  <div class="col-list">
+    <div class="col-item"><span class="col-name pk">id</span><span class="col-type">INTEGER</span><span class="tag-pk">PK</span></div>
+    <div class="col-item"><span class="col-name">username</span><span class="col-type">TEXT</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name">email</span><span class="col-type">TEXT</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name">password_hash</span><span class="col-type">TEXT</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name">role</span><span class="col-type">TEXT</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name">city</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">avatar_url</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">is_active / is_blocked</span><span class="col-type">INT</span></div>
+    <div class="col-item"><span class="col-name">email_verified</span><span class="col-type">INT</span></div>
+    <div class="col-item"><span class="col-name">email_verify_code</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">registration_username</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">notes</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">spent_total</span><span class="col-type">REAL</span></div>
+    <div class="col-item"><span class="col-name">last_order_at</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">blocked_pages</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">created_at / updated_at</span><span class="col-type">TEXT</span></div>
+  </div>
+</div>
+
+<div class="table-card group-users">
+  <div class="table-header"><h3>🔑 user_permissions</h3><span class="count">5 полей</span></div>
+  <div class="col-list">
+    <div class="col-item"><span class="col-name pk">id</span><span class="col-type">INTEGER</span><span class="tag-pk">PK</span></div>
+    <div class="col-item"><span class="col-name fk">user_id</span><span class="col-type">INTEGER</span><span class="tag-fk">FK→users</span></div>
+    <div class="col-item"><span class="col-name">permission</span><span class="col-type">TEXT</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name fk">granted_by</span><span class="col-type">INTEGER</span><span class="tag-fk">FK→users</span></div>
+    <div class="col-item"><span class="col-name">created_at</span><span class="col-type">TEXT</span></div>
+  </div>
+</div>
+
+<div class="table-card group-users">
+  <div class="table-header"><h3>🚫 blacklist</h3><span class="count">5 полей</span></div>
+  <div class="col-list">
+    <div class="col-item"><span class="col-name pk">id</span><span class="col-type">INTEGER</span><span class="tag-pk">PK</span></div>
+    <div class="col-item"><span class="col-name fk">user_id</span><span class="col-type">INTEGER</span><span class="tag-fk">FK→users</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name fk">blocked_user_id</span><span class="col-type">INTEGER</span><span class="tag-fk">FK→users</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name">reason</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">created_at</span><span class="col-type">TEXT</span></div>
+  </div>
+</div>
+
+<div class="table-card group-users">
+  <div class="table-header"><h3>🛠 executor_profiles</h3><span class="count">13 полей</span></div>
+  <div class="col-list">
+    <div class="col-item"><span class="col-name pk">id</span><span class="col-type">INTEGER</span><span class="tag-pk">PK</span></div>
+    <div class="col-item"><span class="col-name fk">user_id</span><span class="col-type">INTEGER</span><span class="tag-fk">FK→users</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name">description</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">services_json</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">price_from / price_to</span><span class="col-type">REAL</span></div>
+    <div class="col-item"><span class="col-name">time_from / time_to</span><span class="col-type">INTEGER</span></div>
+    <div class="col-item"><span class="col-name">rating</span><span class="col-type">REAL</span></div>
+    <div class="col-item"><span class="col-name">reviews_count / orders_count</span><span class="col-type">INT</span></div>
+    <div class="col-item"><span class="col-name">is_verified</span><span class="col-type">INT</span></div>
+    <div class="col-item"><span class="col-name">created_at</span><span class="col-type">TEXT</span></div>
+  </div>
+</div>
+
+<!-- PRODUCTS GROUP -->
+<div class="table-card group-products">
+  <div class="table-header"><h3>📦 products</h3><span class="count">10 полей</span></div>
+  <div class="col-list">
+    <div class="col-item"><span class="col-name pk">id</span><span class="col-type">INTEGER</span><span class="tag-pk">PK</span></div>
+    <div class="col-item"><span class="col-name">name</span><span class="col-type">TEXT</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name">description</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">cover_photo</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name fk">first_creator_id</span><span class="col-type">INT</span><span class="tag-fk">FK→users</span></div>
+    <div class="col-item"><span class="col-name">sales_count</span><span class="col-type">INTEGER</span></div>
+    <div class="col-item"><span class="col-name fk">category_id</span><span class="col-type">INT</span><span class="tag-fk">FK→categories</span></div>
+    <div class="col-item"><span class="col-name">is_active</span><span class="col-type">INT</span></div>
+    <div class="col-item"><span class="col-name">created_at / updated_at</span><span class="col-type">TEXT</span></div>
+  </div>
+</div>
+
+<div class="table-card group-products">
+  <div class="table-header"><h3>🎨 product_variants</h3><span class="count">18 полей</span></div>
+  <div class="col-list">
+    <div class="col-item"><span class="col-name pk">id</span><span class="col-type">INTEGER</span><span class="tag-pk">PK</span></div>
+    <div class="col-item"><span class="col-name fk">product_id</span><span class="col-type">INTEGER</span><span class="tag-fk">FK→products</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name fk">executor_id</span><span class="col-type">INTEGER</span><span class="tag-fk">FK→users</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name">description</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">price</span><span class="col-type">REAL</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name">height</span><span class="col-type">REAL</span></div>
+    <div class="col-item"><span class="col-name">is_painted / is_printed</span><span class="col-type">INT</span></div>
+    <div class="col-item"><span class="col-name">is_verified_model / is_3d_modeling</span><span class="col-type">INT</span></div>
+    <div class="col-item"><span class="col-name">images_json</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">width_mm / length_mm</span><span class="col-type">REAL</span></div>
+    <div class="col-item"><span class="col-name">parts_count</span><span class="col-type">INT</span></div>
+    <div class="col-item"><span class="col-name">production_time_days</span><span class="col-type">REAL</span></div>
+    <div class="col-item"><span class="col-name">executor_city / is_active</span><span class="col-type">TEXT/INT</span></div>
+  </div>
+</div>
+
+<div class="table-card group-products">
+  <div class="table-header"><h3>🗂 categories</h3><span class="count">6 полей</span></div>
+  <div class="col-list">
+    <div class="col-item"><span class="col-name pk">id</span><span class="col-type">INTEGER</span><span class="tag-pk">PK</span></div>
+    <div class="col-item"><span class="col-name">name / slug</span><span class="col-type">TEXT</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name fk">parent_id</span><span class="col-type">INTEGER</span><span class="tag-fk">FK→categories</span></div>
+    <div class="col-item"><span class="col-name">sort_order / is_active</span><span class="col-type">INTEGER</span></div>
+  </div>
+</div>
+
+<div class="table-card group-products">
+  <div class="table-header"><h3>❤️ favorites</h3><span class="count">6 полей</span></div>
+  <div class="col-list">
+    <div class="col-item"><span class="col-name pk">id</span><span class="col-type">INTEGER</span><span class="tag-pk">PK</span></div>
+    <div class="col-item"><span class="col-name fk">user_id</span><span class="col-type">INTEGER</span><span class="tag-fk">FK→users</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name fk">product_id</span><span class="col-type">INTEGER</span><span class="tag-fk">FK→products</span></div>
+    <div class="col-item"><span class="col-name fk">executor_id</span><span class="col-type">INTEGER</span><span class="tag-fk">FK→users</span></div>
+    <div class="col-item"><span class="col-name">item_type</span><span class="col-type">TEXT</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name">added_at</span><span class="col-type">TEXT</span></div>
+  </div>
+</div>
+
+<div class="table-card group-products">
+  <div class="table-header"><h3>🛒 cart_items</h3><span class="count">6 полей</span></div>
+  <div class="col-list">
+    <div class="col-item"><span class="col-name pk">id</span><span class="col-type">INTEGER</span><span class="tag-pk">PK</span></div>
+    <div class="col-item"><span class="col-name fk">user_id</span><span class="col-type">INTEGER</span><span class="tag-fk">FK→users</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name fk">product_id</span><span class="col-type">INTEGER</span><span class="tag-fk">FK→products</span></div>
+    <div class="col-item"><span class="col-name fk">variant_id</span><span class="col-type">INTEGER</span><span class="tag-fk">FK→variants</span></div>
+    <div class="col-item"><span class="col-name">quantity</span><span class="col-type">INTEGER</span></div>
+    <div class="col-item"><span class="col-name">added_at</span><span class="col-type">TEXT</span></div>
+  </div>
+</div>
+
+<!-- ORDERS GROUP -->
+<div class="table-card group-orders">
+  <div class="table-header"><h3>📋 orders</h3><span class="count">19 полей</span></div>
+  <div class="col-list">
+    <div class="col-item"><span class="col-name pk">id</span><span class="col-type">INTEGER</span><span class="tag-pk">PK</span></div>
+    <div class="col-item"><span class="col-name fk">buyer_id</span><span class="col-type">INTEGER</span><span class="tag-fk">FK→users</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name">title / status</span><span class="col-type">TEXT</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name">total_amount / discount / final</span><span class="col-type">REAL</span></div>
+    <div class="col-item"><span class="col-name">notes / city</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">guarantee_executor / delivery</span><span class="col-type">INT</span></div>
+    <div class="col-item"><span class="col-name">promo_code / order_type</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">platform_commission</span><span class="col-type">REAL</span></div>
+    <div class="col-item"><span class="col-name">extra_services</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">created_at / updated_at</span><span class="col-type">TEXT</span></div>
+  </div>
+</div>
+
+<div class="table-card group-orders">
+  <div class="table-header"><h3>📌 order_items</h3><span class="count">8 полей</span></div>
+  <div class="col-list">
+    <div class="col-item"><span class="col-name pk">id</span><span class="col-type">INTEGER</span><span class="tag-pk">PK</span></div>
+    <div class="col-item"><span class="col-name fk">order_id</span><span class="col-type">INTEGER</span><span class="tag-fk">FK→orders</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name fk">product_id / variant_id</span><span class="col-type">INT</span><span class="tag-fk">FK→products</span></div>
+    <div class="col-item"><span class="col-name fk">executor_id</span><span class="col-type">INTEGER</span><span class="tag-fk">FK→users</span></div>
+    <div class="col-item"><span class="col-name">quantity</span><span class="col-type">INTEGER</span></div>
+    <div class="col-item"><span class="col-name">price</span><span class="col-type">REAL</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name">item_type</span><span class="col-type">TEXT</span></div>
+  </div>
+</div>
+
+<div class="table-card group-orders">
+  <div class="table-header"><h3>🧩 custom_orders</h3><span class="count">18 полей</span></div>
+  <div class="col-list">
+    <div class="col-item"><span class="col-name pk">id</span><span class="col-type">INTEGER</span><span class="tag-pk">PK</span></div>
+    <div class="col-item"><span class="col-name fk">buyer_id</span><span class="col-type">INTEGER</span><span class="tag-fk">FK→users</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name">title / description</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">use_own_model / need_modeling</span><span class="col-type">INT</span></div>
+    <div class="col-item"><span class="col-name fk">model_product_id</span><span class="col-type">INT</span><span class="tag-fk">FK→products</span></div>
+    <div class="col-item"><span class="col-name">model_photo / reference_links</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">photo / notes</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">status</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">total_price</span><span class="col-type">REAL</span></div>
+    <div class="col-item"><span class="col-name">guarantee_added / guarantee_percent</span><span class="col-type">INT/REAL</span></div>
+    <div class="col-item"><span class="col-name fk">chat_id</span><span class="col-type">INT</span><span class="tag-fk">FK→chats</span></div>
+  </div>
+</div>
+
+<div class="table-card group-orders">
+  <div class="table-header"><h3>👥 custom_order_executors</h3><span class="count">12 полей</span></div>
+  <div class="col-list">
+    <div class="col-item"><span class="col-name pk">id</span><span class="col-type">INTEGER</span><span class="tag-pk">PK</span></div>
+    <div class="col-item"><span class="col-name fk">custom_order_id</span><span class="col-type">INT</span><span class="tag-fk">FK→custom_orders</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name fk">executor_id</span><span class="col-type">INTEGER</span><span class="tag-fk">FK→users</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name">tz / price / time_days</span><span class="col-type">TEXT/REAL/INT</span></div>
+    <div class="col-item"><span class="col-name">confirmed / refused</span><span class="col-type">INTEGER</span></div>
+    <div class="col-item"><span class="col-name">tz_locked_until</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">price_locked_until</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">time_locked_until</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">work_status</span><span class="col-type">TEXT</span></div>
+  </div>
+</div>
+
+<div class="table-card group-orders">
+  <div class="table-header"><h3>📐 measurements</h3><span class="count">26 полей</span></div>
+  <div class="col-list">
+    <div class="col-item"><span class="col-name pk">id</span><span class="col-type">INTEGER</span><span class="tag-pk">PK</span></div>
+    <div class="col-item"><span class="col-name fk">requester_id</span><span class="col-type">INT</span><span class="tag-fk">FK→users</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name">title / city / address</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">height / height_mm</span><span class="col-type">REAL</span></div>
+    <div class="col-item"><span class="col-name">width_mm / length_mm</span><span class="col-type">REAL</span></div>
+    <div class="col-item"><span class="col-name">status</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name fk">accepted_by / completed_by</span><span class="col-type">INT</span><span class="tag-fk">FK→users</span></div>
+    <div class="col-item"><span class="col-name">accepted_at / completed_at</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">rejected_at / auto_reject_at</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">notes / photo / photo_url</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">contact_info / source</span><span class="col-type">TEXT</span></div>
+  </div>
+</div>
+
+<div class="table-card group-orders">
+  <div class="table-header"><h3>📝 requests</h3><span class="count">15 полей</span></div>
+  <div class="col-list">
+    <div class="col-item"><span class="col-name pk">id</span><span class="col-type">INTEGER</span><span class="tag-pk">PK</span></div>
+    <div class="col-item"><span class="col-name fk">requester_id</span><span class="col-type">INT</span><span class="tag-fk">FK→users</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name">title / city</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">request_type / type</span><span class="col-type">TEXT</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name">description / body</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">status / admin_comment</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">related_id</span><span class="col-type">INTEGER</span></div>
+    <div class="col-item"><span class="col-name">model_data_json</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name fk">custom_order_id</span><span class="col-type">INT</span><span class="tag-fk">FK→custom_orders</span></div>
+  </div>
+</div>
+
+<div class="table-card group-orders">
+  <div class="table-header"><h3>⭐ reviews</h3><span class="count">8 полей</span></div>
+  <div class="col-list">
+    <div class="col-item"><span class="col-name pk">id</span><span class="col-type">INTEGER</span><span class="tag-pk">PK</span></div>
+    <div class="col-item"><span class="col-name fk">order_id</span><span class="col-type">INTEGER</span><span class="tag-fk">FK→orders</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name fk">reviewer_id</span><span class="col-type">INT</span><span class="tag-fk">FK→users</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name fk">target_executor_id</span><span class="col-type">INT</span><span class="tag-fk">FK→users</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name">rating</span><span class="col-type">INTEGER</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name">comment / photo</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">created_at</span><span class="col-type">TEXT</span></div>
+  </div>
+</div>
+
+<!-- CHATS GROUP -->
+<div class="table-card group-chats">
+  <div class="table-header"><h3>💬 chats</h3><span class="count">11 полей</span></div>
+  <div class="col-list">
+    <div class="col-item"><span class="col-name pk">id</span><span class="col-type">INTEGER</span><span class="tag-pk">PK</span></div>
+    <div class="col-item"><span class="col-name">type / title / name</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name fk">custom_order_id</span><span class="col-type">INT</span><span class="tag-fk">FK→custom_orders</span></div>
+    <div class="col-item"><span class="col-name">is_broadcast</span><span class="col-type">INT</span></div>
+    <div class="col-item"><span class="col-name">broadcast_target</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name fk">created_by</span><span class="col-type">INT</span><span class="tag-fk">FK→users</span></div>
+    <div class="col-item"><span class="col-name">last_message / last_message_at</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">created_at</span><span class="col-type">TEXT</span></div>
+  </div>
+</div>
+
+<div class="table-card group-chats">
+  <div class="table-header"><h3>👥 chat_participants</h3><span class="count">5 полей</span></div>
+  <div class="col-list">
+    <div class="col-item"><span class="col-name fk pk">chat_id</span><span class="col-type">INTEGER</span><span class="tag-pk">PK</span><span class="tag-fk">FK→chats</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name fk pk">user_id</span><span class="col-type">INTEGER</span><span class="tag-pk">PK</span><span class="tag-fk">FK→users</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name">is_pinned / is_hidden</span><span class="col-type">INTEGER</span></div>
+    <div class="col-item"><span class="col-name">joined_at</span><span class="col-type">TEXT</span></div>
+  </div>
+</div>
+
+<div class="table-card group-chats">
+  <div class="table-header"><h3>✉️ messages</h3><span class="count">7 полей</span></div>
+  <div class="col-list">
+    <div class="col-item"><span class="col-name pk">id</span><span class="col-type">INTEGER</span><span class="tag-pk">PK</span></div>
+    <div class="col-item"><span class="col-name fk">chat_id</span><span class="col-type">INTEGER</span><span class="tag-fk">FK→chats</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name fk">sender_id</span><span class="col-type">INTEGER</span><span class="tag-fk">FK→users</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name">content</span><span class="col-type">TEXT</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name">is_read / is_system</span><span class="col-type">INTEGER</span></div>
+    <div class="col-item"><span class="col-name">created_at</span><span class="col-type">TEXT</span></div>
+  </div>
+</div>
+
+<div class="table-card group-chats">
+  <div class="table-header"><h3>🔔 notifications</h3><span class="count">8 полей</span></div>
+  <div class="col-list">
+    <div class="col-item"><span class="col-name pk">id</span><span class="col-type">INTEGER</span><span class="tag-pk">PK</span></div>
+    <div class="col-item"><span class="col-name fk">user_id</span><span class="col-type">INTEGER</span><span class="tag-fk">FK→users</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name">type / title</span><span class="col-type">TEXT</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name">body</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">is_read</span><span class="col-type">INTEGER</span></div>
+    <div class="col-item"><span class="col-name">data_json</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">created_at</span><span class="col-type">TEXT</span></div>
+  </div>
+</div>
+
+<div class="table-card group-chats">
+  <div class="table-header"><h3>💬 custom_order_messages</h3><span class="count">5 полей</span></div>
+  <div class="col-list">
+    <div class="col-item"><span class="col-name pk">id</span><span class="col-type">INTEGER</span><span class="tag-pk">PK</span></div>
+    <div class="col-item"><span class="col-name fk">custom_order_id</span><span class="col-type">INT</span><span class="tag-fk">FK→custom_orders</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name fk">sender_id</span><span class="col-type">INT</span><span class="tag-fk">FK→users</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name">content</span><span class="col-type">TEXT</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name">created_at</span><span class="col-type">TEXT</span></div>
+  </div>
+</div>
+
+<!-- MODELS GROUP -->
+<div class="table-card group-models">
+  <div class="table-header"><h3>✅ verified_models</h3><span class="count">7 полей</span></div>
+  <div class="col-list">
+    <div class="col-item"><span class="col-name pk">id</span><span class="col-type">INTEGER</span><span class="tag-pk">PK</span></div>
+    <div class="col-item"><span class="col-name">name</span><span class="col-type">TEXT</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name">description</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name fk">added_by / verified_by</span><span class="col-type">INT</span><span class="tag-fk">FK→users</span></div>
+    <div class="col-item"><span class="col-name">status</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">created_at</span><span class="col-type">TEXT</span></div>
+  </div>
+</div>
+
+<div class="table-card group-models">
+  <div class="table-header"><h3>🔗 verified_model_products</h3><span class="count">3 поля</span></div>
+  <div class="col-list">
+    <div class="col-item"><span class="col-name pk">id</span><span class="col-type">INTEGER</span><span class="tag-pk">PK</span></div>
+    <div class="col-item"><span class="col-name fk">model_id</span><span class="col-type">INT</span><span class="tag-fk">FK→verified_models</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name fk">product_id</span><span class="col-type">INT</span><span class="tag-fk">FK→products</span><span class="tag-nn">NN</span></div>
+  </div>
+</div>
+
+<div class="table-card group-models">
+  <div class="table-header"><h3>📋 verified_model_requests</h3><span class="count">8 полей</span></div>
+  <div class="col-list">
+    <div class="col-item"><span class="col-name pk">id</span><span class="col-type">INTEGER</span><span class="tag-pk">PK</span></div>
+    <div class="col-item"><span class="col-name fk">user_id</span><span class="col-type">INT</span><span class="tag-fk">FK→users</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name fk">model_id</span><span class="col-type">INT</span><span class="tag-fk">FK→verified_models</span></div>
+    <div class="col-item"><span class="col-name">model_name / model_description</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">action / status</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">created_at</span><span class="col-type">TEXT</span></div>
+  </div>
+</div>
+
+<div class="table-card group-models">
+  <div class="table-header"><h3>🎭 user_models</h3><span class="count">11 полей</span></div>
+  <div class="col-list">
+    <div class="col-item"><span class="col-name pk">id</span><span class="col-type">INTEGER</span><span class="tag-pk">PK</span></div>
+    <div class="col-item"><span class="col-name fk">owner_id</span><span class="col-type">INT</span><span class="tag-fk">FK→users</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name fk">completed_order_id</span><span class="col-type">INT</span><span class="tag-fk">FK→orders</span></div>
+    <div class="col-item"><span class="col-name">name / description</span><span class="col-type">TEXT</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name">commission_percent</span><span class="col-type">REAL</span></div>
+    <div class="col-item"><span class="col-name">download_link</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name fk">verified_model_id</span><span class="col-type">INT</span><span class="tag-fk">FK→verified_models</span></div>
+    <div class="col-item"><span class="col-name">total_earned / status</span><span class="col-type">REAL/TEXT</span></div>
+  </div>
+</div>
+
+<div class="table-card group-models">
+  <div class="table-header"><h3>💳 user_model_requisites</h3><span class="count">4 поля</span></div>
+  <div class="col-list">
+    <div class="col-item"><span class="col-name pk">id</span><span class="col-type">INTEGER</span><span class="tag-pk">PK</span></div>
+    <div class="col-item"><span class="col-name fk">user_id</span><span class="col-type">INT</span><span class="tag-fk">FK→users</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name">requisites</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">updated_at</span><span class="col-type">TEXT</span></div>
+  </div>
+</div>
+
+<!-- SETTINGS GROUP -->
+<div class="table-card group-settings">
+  <div class="table-header"><h3>💰 payment_settings</h3><span class="count">9 полей</span></div>
+  <div class="col-list">
+    <div class="col-item"><span class="col-name pk">id</span><span class="col-type">INTEGER</span><span class="tag-pk">PK</span></div>
+    <div class="col-item"><span class="col-name">payment_text / qr_image</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">guarantee_executor_percent</span><span class="col-type">REAL</span></div>
+    <div class="col-item"><span class="col-name">guarantee_delivery_percent</span><span class="col-type">REAL</span></div>
+    <div class="col-item"><span class="col-name">price_coefficient</span><span class="col-type">REAL</span></div>
+    <div class="col-item"><span class="col-name">commission_services / products</span><span class="col-type">REAL</span></div>
+    <div class="col-item"><span class="col-name">updated_at</span><span class="col-type">TEXT</span></div>
+  </div>
+</div>
+
+<div class="table-card group-settings">
+  <div class="table-header"><h3>⚙️ price_settings</h3><span class="count">5 полей</span></div>
+  <div class="col-list">
+    <div class="col-item"><span class="col-name pk">id</span><span class="col-type">INTEGER</span><span class="tag-pk">PK</span></div>
+    <div class="col-item"><span class="col-name">key</span><span class="col-type">TEXT</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name">value</span><span class="col-type">TEXT</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name">description</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">updated_at</span><span class="col-type">TEXT</span></div>
+  </div>
+</div>
+
+<div class="table-card group-settings">
+  <div class="table-header"><h3>🎁 promotions</h3><span class="count">13 полей</span></div>
+  <div class="col-list">
+    <div class="col-item"><span class="col-name pk">id</span><span class="col-type">INTEGER</span><span class="tag-pk">PK</span></div>
+    <div class="col-item"><span class="col-name">title / description / banner_url</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">discount_type / discount_value</span><span class="col-type">TEXT/REAL</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name fk">product_id / category_id</span><span class="col-type">INT</span><span class="tag-fk">FK</span></div>
+    <div class="col-item"><span class="col-name">starts_at / ends_at</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">is_active</span><span class="col-type">INT</span></div>
+    <div class="col-item"><span class="col-name fk">created_by</span><span class="col-type">INT</span><span class="tag-fk">FK→users</span></div>
+  </div>
+</div>
+
+<div class="table-card group-settings">
+  <div class="table-header"><h3>🏷 promo_codes</h3><span class="count">10 полей</span></div>
+  <div class="col-list">
+    <div class="col-item"><span class="col-name pk">id</span><span class="col-type">INTEGER</span><span class="tag-pk">PK</span></div>
+    <div class="col-item"><span class="col-name">code</span><span class="col-type">TEXT</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name">discount_type</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">discount_value</span><span class="col-type">REAL</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name">max_uses / used_count</span><span class="col-type">INTEGER</span></div>
+    <div class="col-item"><span class="col-name">expires_at / is_active</span><span class="col-type">TEXT/INT</span></div>
+    <div class="col-item"><span class="col-name fk">created_by</span><span class="col-type">INT</span><span class="tag-fk">FK→users</span></div>
+  </div>
+</div>
+
+<!-- DEALER GROUP -->
+<div class="table-card group-orders">
+  <div class="table-header"><h3>🏪 dealer_products</h3><span class="count">10 полей</span></div>
+  <div class="col-list">
+    <div class="col-item"><span class="col-name pk">id</span><span class="col-type">INTEGER</span><span class="tag-pk">PK</span></div>
+    <div class="col-item"><span class="col-name fk">dealer_id</span><span class="col-type">INT</span><span class="tag-fk">FK→users</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name fk">product_id / variant_id</span><span class="col-type">INT</span><span class="tag-fk">FK→products</span></div>
+    <div class="col-item"><span class="col-name fk">executor_id</span><span class="col-type">INT</span><span class="tag-fk">FK→users</span></div>
+    <div class="col-item"><span class="col-name">base_price</span><span class="col-type">REAL</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name">sale_price</span><span class="col-type">REAL</span></div>
+    <div class="col-item"><span class="col-name">stock / status</span><span class="col-type">INT/TEXT</span></div>
+    <div class="col-item"><span class="col-name">created_at</span><span class="col-type">TEXT</span></div>
+  </div>
+</div>
+
+<div class="table-card group-orders">
+  <div class="table-header"><h3>📬 dealer_requests</h3><span class="count">11 полей</span></div>
+  <div class="col-list">
+    <div class="col-item"><span class="col-name pk">id</span><span class="col-type">INTEGER</span><span class="tag-pk">PK</span></div>
+    <div class="col-item"><span class="col-name fk">dealer_id / executor_id</span><span class="col-type">INT</span><span class="tag-fk">FK→users</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name fk">product_id / variant_id</span><span class="col-type">INT</span><span class="tag-fk">FK→products</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name fk">order_id</span><span class="col-type">INT</span><span class="tag-fk">FK→orders</span></div>
+    <div class="col-item"><span class="col-name">quantity / status / notes</span><span class="col-type">INT/TEXT</span></div>
+    <div class="col-item"><span class="col-name">created_at / updated_at</span><span class="col-type">TEXT</span></div>
+  </div>
+</div>
+
+<div class="table-card group-users">
+  <div class="table-header"><h3>🖼 portfolio_items</h3><span class="count">9 полей</span></div>
+  <div class="col-list">
+    <div class="col-item"><span class="col-name pk">id</span><span class="col-type">INTEGER</span><span class="tag-pk">PK</span></div>
+    <div class="col-item"><span class="col-name fk">executor_id</span><span class="col-type">INT</span><span class="tag-fk">FK→users</span><span class="tag-nn">NN</span></div>
+    <div class="col-item"><span class="col-name fk">order_id</span><span class="col-type">INT</span><span class="tag-fk">FK→orders</span></div>
+    <div class="col-item"><span class="col-name">executor_images_json</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">buyer_photo / buyer_review</span><span class="col-type">TEXT</span></div>
+    <div class="col-item"><span class="col-name">buyer_rating</span><span class="col-type">INTEGER</span></div>
+    <div class="col-item"><span class="col-name fk">review_id</span><span class="col-type">INT</span><span class="tag-fk">FK→reviews</span></div>
+    <div class="col-item"><span class="col-name">created_at</span><span class="col-type">TEXT</span></div>
+  </div>
+</div>
+
+</div>
+
+<div style="text-align:center;padding:24px;color:#4a5568;font-size:12px;border-top:1px solid #2d3748;margin-top:16px">
+  Nightingale Empire Database · 34 tables · SQLite · Generated 2026
+</div>
+
+</body>
+</html>
